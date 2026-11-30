@@ -1,5 +1,15 @@
 # Stroke Rehabilitation VLM and Multi-Agent Testbed
 
+## Contents
+
+- [Setup](#setup)
+- [Release checkpoint and demo environment](#release-checkpoint-and-demo-environment)
+- [Release bundle](#release-bundle)
+- [Configuration](#configuration)
+- [Run](#run)
+- [Baselines](#baselines)
+- [License](#license)
+
 ## Setup
 
 An NVIDIA A100 GPU is recommended.
@@ -58,6 +68,21 @@ The UI defaults to the configured release checkpoint and its packaged tuned sett
 On Windows, use the `Scripts\python.exe` interpreter above for CLI commands too. The UI defaults to automatic device selection; `cpu` does not require a GPU. For NVIDIA acceleration on Linux/Windows, choose a compatible build using the [PyTorch installer](https://pytorch.org/get-started/locally/) and select `cuda` in the UI. Use a platform supported by PyTorch 2.12; these instructions do not guarantee wheels for older Intel Macs.
 
 This leaves `.venv`, `pyproject.toml` and `uv.lock` unchanged. The demo environment excludes Lightning and optional CUDA attention kernels; PyTorch fallbacks may be slower. Set `paths.data_dir` before use; the separate Base model weights download on first use. Use the explicit `.venv-demo` interpreter above to avoid syncing the full training project.
+
+## Release bundle
+
+Download: [release_bundle.zip (Google Drive)](https://drive.google.com/file/d/1gU8PNLU4z-zBeTPTJsgO9B9hZia6OAQ3/view?usp=sharing)
+
+The bundle holds the ten text-conditioned checkpoints behind the paper's MAS results, plus their tuned settings and cached model outputs.
+
+- `checkpoints/text_seed<S>.ckpt`: LoRA checkpoints for seeds 1337, 2718, 3141, 4242, 5150, 6023, 7331, 8191, 9001 and 9575. They contain only the trainable weights and load on top of `Qwen/Qwen3.5-0.8B-Base`.
+- `predictions/seed_<S>/tuned_config.json`: the MAS settings for each seed, tuned on the validation subjects.
+- `predictions/seed_<S>/model_outputs/*.npz`: the model's outputs for the 512 exercises of the 8 test subjects, one file per exercise. Each file has:
+  - the class probabilities for each window at horizons t…t+4 (reach, reposition, rest, stabilize, transport);
+  - the predicted UE-FMA score;
+  - the target frame of each window, and a usable-window flag.
+
+  They contain no ground truth. Scoring them requires the StrokeRehab dataset, which is not included.
 
 ## Configuration
 
@@ -130,6 +155,26 @@ uv run python -m multi_agents.demo --sample-id s04_drinking3_1 --replay-history 
 Every command supports `--help`.
 
 Outputs default to `outputs/{training,mas,report,logs,cache}/` at the repository root. Partial-data runs use `clips_<percentage>pct` subdirectories. One seed produces descriptive CSVs; multiple seeds add across-seed reports. Completed training seeds and MAS evaluations are reused; choose a different `paths.output_dir` for an independent experiment. Each demo launch creates a separate timestamped directory.
+
+## Baselines
+
+The table compares MAS with filtering baselines. All methods decode the same cached model outputs from the release bundle. The persistence filter, the population filter and MAS are causal: each frame's output uses past frames only.
+
+- **Majority class:** the most frequent primitive of the training subjects (chance level).
+- **Persistence filter:** the output switches to a new class only after the model's top class has been that class for *k* consecutive frames.
+- **Population filter:** the MAS planning filter with the training population's transition matrix alone (no patient memory, safety or coordination).
+
+All settings were chosen on the validation subjects only. For the persistence filter, *k* is the setting with the lowest validation AER (*k* = 5 on every seed).
+
+| Method | Accuracy (frame) ↑ | Weighted F1 (frame) ↑ | Edit score ↑ | AER ↓ | Count MAE ↓ | MAPE (%) ↓ |
+|---|---|---|---|---|---|---|
+| Majority class | 0.3277 ± 0.0000 | 0.1618 ± 0.0000 | 0.068 ± 0.000 | 0.932 ± 0.000 | 1810 ± 0 | 96.5 ± 0.0 |
+| VLM | 0.6398 ± 0.0062 | 0.6375 ± 0.0061 | 0.463 ± 0.014 | 1.122 ± 0.098 | 1555 ± 197 | 78.5 ± 10.3 |
+| Persistence filter | 0.6090 ± 0.0064 | 0.6058 ± 0.0062 | 0.542 ± 0.011 | **0.488 ± 0.007** | 486 ± 51 | 27.4 ± 2.7 |
+| Population filter | **0.6426 ± 0.0062** | **0.6400 ± 0.0062** | 0.539 ± 0.020 | 0.664 ± 0.110 | 536 ± 251 | 27.5 ± 12.6 |
+| MAS | 0.6409 ± 0.0064 | 0.6375 ± 0.0064 | **0.546 ± 0.012** | 0.614 ± 0.072 | **407 ± 166** | **21.1 ± 7.6** |
+
+Mean ± SD over the 10 training seeds; every seed is evaluated on the same 8 test patients, so the SD reflects training variability, not cohort size. Best value per column in bold.
 
 ## License
 
