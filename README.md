@@ -158,6 +158,8 @@ Outputs default to `outputs/{training,mas,report,logs,cache}/` at the repository
 
 ## Baselines
 
+### Bayesian planning versus filtering baselines
+
 The table compares MAS with filtering baselines. All methods decode the same cached model outputs from the release bundle. The persistence filter, the population filter and MAS are causal: each frame's output uses past frames only.
 
 - **Majority class:** the most frequent primitive of the training subjects (chance level).
@@ -175,6 +177,22 @@ All settings were chosen on the validation subjects only. For the persistence fi
 | MAS | 0.6409 ± 0.0064 | 0.6375 ± 0.0064 | **0.546 ± 0.012** | 0.614 ± 0.072 | **407 ± 166** | **21.1 ± 7.6** |
 
 Mean ± SD over the 10 training seeds; every seed is evaluated on the same 8 test patients, so the SD reflects training variability, not cohort size. Best value per column in bold.
+
+### Frozen-backbone baselines
+
+These baselines test how much of the VLM's performance comes from LoRA fine-tuning.
+
+- **Linear probe:** a linear layer on the extracted video features, with no language backbone.
+- **Frozen Qwen:** the VLM architecture with patient text, with the Qwen backbone frozen and no LoRA. Only the feature adapter, query tokens and heads are trained (0.06% of parameters).
+
+| Method | Accuracy (frame) ↑ | Weighted F1 (frame) ↑ | Edit score ↑ | AER ↓ | Count MAE ↓ | MAPE (%) ↓ |
+|---|---|---|---|---|---|---|
+| Linear probe | 0.6025 | 0.6004 | 0.400 | 1.806 | 2925 | 146.2 |
+| Frozen Qwen | 0.6366 | 0.6331 | 0.445 | 1.196 | 1707 | 86.0 |
+| VLM (LoRA) | 0.6457 | 0.6437 | 0.477 | 1.051 | 1437 | 73.3 |
+| MAS | **0.6471** | **0.6441** | **0.544** | **0.647** | **468** | **23.7** |
+
+Single training seed (7331), evaluated on the same 8 test patients. The VLM and MAS rows are that seed's values. Best value per column in bold.
 
 ## License
 
