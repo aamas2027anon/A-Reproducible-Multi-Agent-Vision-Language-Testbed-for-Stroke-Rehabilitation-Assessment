@@ -187,12 +187,12 @@ These baselines test how much of the VLM's performance comes from LoRA fine-tuni
 
 | Method | Accuracy (frame) ↑ | Weighted F1 (frame) ↑ | Edit score ↑ | AER ↓ | Count MAE ↓ | MAPE (%) ↓ |
 |---|---|---|---|---|---|---|
-| Linear probe | 0.6025 | 0.6004 | 0.400 | 1.806 | 2925 | 146.2 |
-| Frozen Qwen | 0.6366 | 0.6331 | 0.445 | 1.196 | 1707 | 86.0 |
-| VLM (LoRA) | 0.6457 | 0.6437 | 0.477 | 1.051 | 1437 | 73.3 |
-| MAS | **0.6471** | **0.6441** | **0.544** | **0.647** | **468** | **23.7** |
+| Linear probe | 0.6010 ± 0.0030 | 0.6001 ± 0.0029 | 0.379 ± 0.009 | 1.940 ± 0.088 | 3118 ± 130 | 157.1 ± 6.7 |
+| Frozen Qwen | 0.6372 ± 0.0047 | 0.6338 ± 0.0047 | 0.440 ± 0.012 | 1.256 ± 0.096 | 1853 ± 221 | 94.4 ± 11.4 |
+| VLM (LoRA) | 0.6398 ± 0.0062 | **0.6375 ± 0.0061** | 0.463 ± 0.014 | 1.122 ± 0.098 | 1555 ± 197 | 78.5 ± 10.3 |
+| MAS | **0.6409 ± 0.0064** | **0.6375 ± 0.0064** | **0.546 ± 0.012** | **0.614 ± 0.072** | **407 ± 166** | **21.1 ± 7.6** |
 
-Single training seed (7331), evaluated on the same 8 test patients. The VLM and MAS rows are that seed's values. Best value per column in bold.
+Mean ± SD over the same 10 training seeds and 8 test patients as the table above. Best value per column in bold.
 
 ## License
 
